@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GRE Verbal Flash Cards</title>
+<meta name="claude:search" content="A deck of GRE vocabulary flash cards. Flip each card to see the definition, three synonyms, an example sentence and related word forms, mark words as known or still learning, shuffle the deck, or browse and search every word. Dark theme with glowing amber headwords, like a vocabulary-builder app or Anki deck.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one centered column, a tall flip card as the focus, controls below, browse list as a second tab. */
+:root{
+  --bg:#0f1115;
+  --panel:#171a21;
+  --line:#2a2f3a;
+  --ink:#f2efe8;
+  --muted:#9aa1ae;
+  --amber:#ffb627;
+  --amber-soft:rgba(255,182,39,.14);
+  --good:#3ddc97;
+  --warn:#ff7a59;
+  --display:"Archivo","Arial Black",system-ui,sans-serif;
+  --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg);
+  background-image:radial-gradient(900px 420px at 50% -120px,rgba(255,182,39,.09),transparent 70%);
+  color:var(--ink);
+  font-family:var(--body);
+  font-size:17px;
+  line-height:1.5;
+  min-height:100%;
+}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px;margin-bottom:16px}
+h1{font-family:var(--display);font-weight:800;font-size:1.6rem;letter-spacing:.01em;margin:0;text-wrap:balance}
+.sub{color:var(--muted);font-size:.95rem;margin:2px 0 0}
+.tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px}
+.tab{appearance:none;border:0;background:transparent;color:var(--muted);font:600 .95rem var(--body);padding:7px 16px;border-radius:7px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--amber);color:#1a1300}
+button:focus-visible,input:focus-visible,.card:focus-visible,summary:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+.progress{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:.92rem;color:var(--muted)}
+.bar{flex:1;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--good);transition:width .3s}
+.nums{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:600 .85rem var(--body);padding:6px 12px;border-radius:99px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--amber);color:var(--amber);background:var(--amber-soft)}
+.sep{width:1px;background:var(--line);margin:2px 2px}
+
+/* Card */
+.scene{perspective:1400px}
+.card{
+  position:relative;display:grid;width:100%;min-height:420px;
+  background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;
+  transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,.7,.2,1);
+}
+.card.flipped{transform:rotateY(180deg)}
+.face{
+  grid-area:1/1;display:flex;flex-direction:column;justify-content:center;gap:14px;
+  padding:28px 26px;border-radius:16px;border:1px solid var(--line);
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.025),transparent 40%),
+    var(--panel);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+}
+.face.back{transform:rotateY(180deg)}
+.icon{font-size:3.4rem;line-height:1}
+.word{
+  font-family:var(--display);font-weight:800;font-size:clamp(2rem,9vw,3.1rem);line-height:1.05;margin:0;
+  color:#fff3d6;text-shadow:0 0 22px rgba(255,182,39,.55),0 0 2px rgba(255,182,39,.8);
+  overflow-wrap:anywhere;text-wrap:balance;
+}
+.word.small{font-size:clamp(1.5rem,6vw,2rem)}
+.def{font-family:var(--display);font-weight:700;font-size:clamp(1.15rem,4.6vw,1.45rem);line-height:1.25;text-transform:uppercase;letter-spacing:.01em;margin:0;text-wrap:balance}
+.def.q{text-transform:none;font-size:clamp(1.3rem,5.4vw,1.8rem)}
+.syns{display:flex;flex-wrap:wrap;gap:8px 10px;margin:0;padding:0;list-style:none}
+.syns li{font:600 .8rem var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--amber);border:1px solid rgba(255,182,39,.45);border-radius:6px;padding:4px 9px}
+.syns li.none{border-style:dashed;color:var(--muted)}
+.ex{margin:0;color:#dcd8cf}
+.ex u{text-decoration-color:var(--amber);text-underline-offset:3px;text-decoration-thickness:2px}
+.forms{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--muted);font-size:.95rem}
+.forms li::before{content:"•";margin-right:7px;color:var(--amber)}
+.hint{margin:6px 0 0;color:var(--muted);font-size:.85rem}
+.label{font:600 .72rem var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 -6px}
+
+.actions{display:grid;grid-template-columns:1fr 1.3fr 1.3fr 1fr;gap:10px;margin-top:16px}
+.btn{appearance:none;font:600 1rem var(--body);padding:12px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-height:48px}
+.btn:hover{border-color:#3b4252}
+.btn.learn{color:var(--warn);border-color:rgba(255,122,89,.5)}
+.btn.know{color:var(--good);border-color:rgba(61,220,151,.5)}
+.btn.know[aria-pressed="true"]{background:rgba(61,220,151,.15)}
+.keys{margin:14px 0 0;color:var(--muted);font-size:.85rem;text-align:center}
+kbd{font:600 .8rem var(--body);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;background:var(--panel)}
+.empty{padding:40px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:16px}
+
+/* Browse */
+.search{width:100%;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin-bottom:12px}
+.search::placeholder{color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:8px}
+details.row{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+details.row[open]{border-color:rgba(255,182,39,.4)}
+details.row summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:12px 14px}
+details.row summary::-webkit-details-marker{display:none}
+.row .ic{font-size:1.5rem}
+.row .rw{font-family:var(--display);font-weight:800;font-size:1.1rem}
+.row .rd{display:block;color:var(--muted);font-size:.9rem;line-height:1.3}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.dot.k{background:var(--good)}
+.dot.l{background:var(--warn)}
+.row .more{padding:2px 14px 16px 14px;display:flex;flex-direction:column;gap:10px}
+.count{color:var(--muted);font-size:.9rem;margin:0 0 10px}
+
+@media (max-width:480px){
+  .actions{grid-template-columns:1fr 1fr}
+  .btn.prev,.btn.next{order:2}
+  .face{padding:22px 18px}
+  .card{min-height:440px}
+}
+@media (prefers-reduced-motion:reduce){.card,.bar>i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>GRE Verbal Flash Cards</h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="View">
+      <button class="tab" role="tab" id="tab-study" aria-selected="true" aria-controls="study">Study</button>
+      <button class="tab" role="tab" id="tab-browse" aria-selected="false" aria-controls="browse">Browse</button>
+    </div>
+  </header>
+
+  <div class="progress" aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="barfill"></i></div>
+    <span class="nums" id="known-count"></span>
+  </div>
+
+  <section id="study" role="tabpanel" aria-labelledby="tab-study">
+    <div class="opts" id="opts">
+      <button class="chip" data-filter="all" aria-pressed="true">All</button>
+      <button class="chip" data-filter="learning" aria-pressed="false">Still learning</button>
+      <button class="chip" data-filter="known" aria-pressed="false">Known</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button class="chip" id="shuffle" aria-pressed="false">Shuffle</button>
+      <button class="chip" id="reverse" aria-pressed="false">Definition first</button>
+    </div>
+    <div id="stage"></div>
+  </section>
+
+  <section id="browse" role="tabpanel" aria-labelledby="tab-browse" hidden>
+    <input class="search" id="q" type="search" placeholder="Search words, meanings or synonyms" aria-label="Search cards" autocomplete="off">
+    <p class="count" id="bcount"></p>
+    <div class="list" id="list"></div>
+  </section>
+</div>
+
+<script>
+/* Each card: w word, d definition, s synonyms, e example (*word form* gets underlined), f related forms, i icon.
+   New cards are added at the end, just above the CARDS_END marker. */
+const CARDS = [
+  {w:"plodding", d:"Moving slowly or laboriously", s:["drudging","lethargic","sluggish"], e:"The *plodding* pace of the meeting made him feel sleepy.", f:[], i:"🦥"},
+  {w:"marginalize", d:"Treat someone or something as insignificant", s:["disregard","discount","demean"], e:"They felt *marginalized* by society because of their religious beliefs.", f:[], i:"🗑️"},
+  {w:"lax", d:"Not diligent or careful; casual", s:["lenient","negligent","slack"], e:"The manager's *lax* attitude towards safety was a cause for concern.", f:[], i:"🪑"},
+  {w:"laudable", d:"Worthy of admiration or praise", s:["praiseworthy","commendable","admirable"], e:"His efforts to protect the environment were *laudable*.", f:["laud (v)"], i:"✅"},
+  {w:"invasive", d:"Infringing on other's privacy; harmful", s:["intrusive","meddling","encroaching"], e:"The *invasive* surveillance techniques used by the government were criticized.", f:[], i:"👂"},
+  {w:"imperious", d:"Having an arrogant or domineering manner", s:["overbearing","authoritarian","dictatorial"], e:"His *imperious* demeanor was off-putting to his colleagues.", f:[], i:"👉"},
+  {w:"heterogeneous", d:"Composed of varying, diverse elements", s:["assorted","sundry","disparate"], e:"The population of the city is quite *heterogeneous*.", f:[], i:"🧺"},
+  {w:"frivolous", d:"Lacking in seriousness or importance", s:["flippant","facetious","inane"], e:"She dismissed his comment as *frivolous*.", f:["frivolity (n)"], i:"🤪"},
+  {w:"extravagant", d:"Excessive, especially in terms of cost", s:["profligate","prodigal","thriftless"], e:"His *extravagant* lifestyle was unsustainable in the long term.", f:["extravagance (n)"], i:"💸"},
+  {w:"diminutive", d:"Exceptionally small in size or stature", s:["minute","petite","minuscule"], e:"Her *diminutive* stature did not affect her powerful voice.", f:[], i:"🤏"},
+  {w:"wane", d:"Decrease in power, size, or intensity", s:["dwindle","subside","ebb"], e:"As the night progressed, the party's energy began to *wane*.", f:[], i:"📉"},
+  {w:"tout", d:"Promote or praise energetically", s:["commend","endorse","urge"], e:"He was always *touting* the benefits of a healthy lifestyle.", f:[], i:"📣"},
+  {w:"supersede", d:"Replace or take the place of", s:["displace","supplant","succeed"], e:"New technologies often *supersede* the old ones.", f:[], i:"🤖"},
+  {w:"stoic", d:"Unaffected by pain; showing no emotion", s:["phlegmatic","resigned","impassive"], e:"Despite the challenges, she remained *stoic* and resolute.", f:["stoicism (n)"], i:"😑"},
+  {w:"somnolent", d:"Sleepy or drowsy; needing rest", s:["soporific","enervated","languorous"], e:"The lecture's monotone delivery had a *somnolent* effect on the audience.", f:[], i:"😴"},
+  {w:"slight", d:"Treat with disrespect or neglect; insult", s:["snub","disregard","rebuff"], e:"He felt *slighted* when they didn't invite him to the party.", f:["slight (n)"], i:"😤"},
+  {w:"sever", d:"Cut off or put an end to", s:["cleave","suspend","rupture"], e:"He decided to *sever* all ties with his former colleagues.", f:["severance (n)"], i:"✂️"},
+  {w:"salutary", d:"Beneficial, especially in promoting health", s:["productive","valuable","salubrious"], e:"A morning jog can have a *salutary* effect on your mood.", f:[], i:"💪"},
+  {w:"rudimentary", d:"Basic or elementary; in the earliest stages of development", s:["primitive","crude","embryonic"], e:"His understanding of the subject is still quite *rudimentary*.", f:[], i:"🌱"},
+  {w:"portend", d:"Warn that something, often unpleasant, is going to happen", s:["presage","augur","foreshadow"], e:"The dark clouds *portend* an approaching storm.", f:[], i:"⚠️"},
+  {w:"pensive", d:"Deep in thought", s:["reflective","introspective","ruminative"], e:"She sat in a *pensive* mood, gazing out the window.", f:[], i:"🤔"},
+  {w:"partial", d:"Prejudiced or biased toward one side", s:["partisan","skewed","discriminatory"], e:"He's *partial* to chocolate desserts over fruity ones.", f:["partiality (n)"], i:"⚖️"},
+  {w:"nonchalant", d:"Appearing casually calm or indifferent", s:["collected","blasé","insouciant"], e:"Despite the chaos around her, she remained *nonchalant*.", f:[], i:"😎"},
+  {w:"myopic", d:"Short-sighted; lacking creativity", s:["narrow-minded","insular","parochial"], e:"A *myopic* approach to environmental issues can lead to long-term problems.", f:["myopia (n)"], i:"🔭"},
+  {w:"lament", d:"Express deep sorrow or regret", s:["mourn","wail","weep"], e:"She *lamented* the loss of her cherished necklace.", f:["lamentation (n)"], i:"😭"},
+  {w:"indispensable", d:"Completely necessary; essential", s:["crucial","requisite","imperative"], e:"Fresh water is *indispensable* for human survival.", f:["dispense with (v)"], i:"💧"},
+  {w:"hamper", d:"Obstruct or hinder progress", s:["inhibit","curb","foil"], e:"The storm *hampered* our travel plans.", f:[], i:"🛑"},
+  {w:"furtive", d:"Sneaky or secretive, especially due to guilt", s:["surreptitious","covert","clandestine"], e:"The student gave a *furtive* glance to his neighbor's paper during the exam.", f:[], i:"👀"},
+  {w:"feign", d:"Pretend or simulate; mislead", s:["affect","posture","masquerade"], e:"She tried to *feign* surprise, but I knew she'd already heard the news.", f:[], i:"🎭"},
+  {w:"fastidious", d:"Showing great attention to detail; hard to please", s:["scrupulous","punctilious","painstaking"], e:"She is *fastidious* about her appearance, ensuring every detail is perfect.", f:[], i:"🔍"},
+  {w:"expedite", d:"Accelerate or speed up a process or action", s:["hasten","quicken","facilitate"], e:"We paid an extra fee to *expedite* the delivery of the package.", f:[], i:"🏃"},
+  {w:"exculpate", d:"Clear from blame or guilt", s:["acquit","absolve","exonerate"], e:"The evidence served to *exculpate* the defendant from the accusations.", f:["exculpatory (a)"], i:"🔓"},
+  {w:"evasive", d:"Indirect; avoiding confrontation", s:["prevaricating","equivocal","vague"], e:"When asked about his plans, he gave an *evasive* answer.", f:[], i:"🤐"},
+  {w:"eschew", d:"Intentionally avoid or abstain from", s:["forgo","abjure","renounce"], e:"He decided to *eschew* alcohol for a month.", f:[], i:"🚫"},
+  {w:"befuddled", d:"Confused, bewildered, or perplexed", s:["baffled","stumped","nonplussed"], e:"The complex equations left him completely *befuddled*.", f:["befuddle (v)"], i:"😵‍💫"},
+  {w:"ascribe", d:"Attribute something to a particular cause", s:["assign","accredit","impute"], e:"The teacher *ascribed* his success to hard work and determination.", f:[], i:"🔗"},
+  {w:"antithesis", d:"The direct opposite or contrast", s:["converse","reverse","inverse"], e:"Calm is the *antithesis* of chaos.", f:[], i:"↔️"},
+  {w:"acumen", d:"Quickness and keenness in understanding", s:["shrewdness","acuity","sharpness"], e:"Her business *acumen* is evident in the company's continued growth.", f:[], i:"💡"},
+  {w:"ingenuous", d:"Naive and lacking experience", s:["innocent","unwary","green"], e:"We long for the *ingenuous* days of our youth.", f:[], i:"😇"},
+  {w:"incredulous", d:"Doubtful and disbelieving", s:["dubious","unconvinced","skeptical"], e:"People are understandably *incredulous* at the prospect of intergalactic travel.", f:["incredulity (n)"], i:"🧐"},
+  {w:"diatribe", d:"An angry rant; verbal abuse", s:["tirade","harangue","invective"], e:"Her *diatribe* on the ills of society was too hostile to persuade anyone.", f:[], i:"🤬"},
+  {w:"desiccate", d:"Dry out; remove all moisture", s:["dehydrate","deplete","parch"], e:"The land was thoroughly *desiccated*.", f:[], i:"🏜️"},
+  {w:"derivative", d:"Copying someone's work; based on", s:["imitative","trite","hackneyed"], e:"The film is *derivative*, but proudly so.", f:["derive (v)"], i:"🦹"},
+  {w:"demur", d:"Hesitate or object; express doubt", s:["protest","balk at","dissent"], e:"Most employees *demurred* when asked to undergo daily Covid testing.", f:["demur (n)"], i:"🙋"},
+  {w:"deft", d:"Highly proficient; skilled", s:["adept","nimble","adroit"], e:"Jane's *deft* fingers navigate the 88 piano keys effortlessly.", f:[], i:"🧩"},
+  {w:"decorum", d:"Politeness and proper behavior", s:["propriety","etiquette","deportment"], e:"The mother encouraged her son to have *decorum*.", f:[], i:"🎩"},
+  {w:"craven", d:"Lacking bravery; weak-kneed", s:["cowardly","timid","feeble"], e:"The army surrendered but not because the soldiers were *craven*.", f:[], i:"🐔"},
+  {w:"covet", d:"Strongly desire; yearn for", s:["crave","long for","aspire to"], e:"To improve our mental health, let's try to not *covet* the possessions of others.", f:["covetous (a)"], i:"🤤"},
+  {w:"convoluted", d:"Difficult to understand or follow", s:["complex","involved","impenetrable"], e:"Rome's roads are a *convoluted* mess.", f:[], i:"🌀"},
+  {w:"contrite", d:"Feeling regretful or guilty", s:["remorseful","penitent","rueful"], e:"Genuinely *contrite*, the man accepted his sentence without protest.", f:["contrition (n)"], i:"🥺"},
+  {w:"construe", d:"Understand something subjectively", s:["interpret","decode","parse"], e:"It was difficult to *construe* the retreat as anything but a massive defeat.", f:[], i:"💭"},
+  {w:"caustic", d:"(Of speech) hostile and bitter", s:["biting","sarcastic","mordant"], e:"Reality TV thrives on conflict and *caustic* discourse between characters.", f:[], i:"🧪"},
+  {w:"castigate", d:"Scold someone harshly", s:["rebuke","reprimand","chide"], e:"The entire country *castigated* the governor for his ill-timed statement.", f:["castigation (n)"], i:"☝️"},
+  {w:"candid", d:"Honest; without deception", s:["blunt","frank","sincere"], e:"Honesty is important, but don't be too *candid* in job interviews.", f:["candor (n)"], i:"🗣️"},
+  {w:"calumny", d:"Slander and defamation", s:["libel","denigration","aspersions"], e:"The tabloid had an axe to grind and thus spread *calumny* daily.", f:["calumnious (a)"], i:"🗯️"},
+  {w:"brazen", d:"Shameless and excessively forward", s:["brash","presumptuous","insolent"], e:"John's *brazen* interruptions of his boss' speech were not received well.", f:[], i:"😠"},
+  {w:"benign", d:"Harmless; having little effect; kind", s:["innocuous","amiable","congenial"], e:"Despite causing some initial discomfort, the process is *benign*.", f:[], i:"🛡️"},
+  {w:"banal", d:"Unoriginal and dull; lacking creativity", s:["trite","hackneyed","bland"], e:"The reviewer grew weary of *banal*, by-the-book action movies.", f:["banality (n)"], i:"🥱"},
+  {w:"avaricious", d:"Greedy; always wanting more", s:["acquisitive","rapacious","mercenary"], e:"Free market economies not only tolerate but reward *avaricious* behavior.", f:["avarice (n)"], i:"🤑"},
+  {w:"audacious", d:"Bold; unafraid of risks; rude", s:["intrepid","valiant","impudent"], e:"Elon Musk incessantly pursues his *audacious* plan for a city on Mars.", f:["audacity (n)"], i:"🦸"},
+  {w:"anachronistic", d:"Of the wrong time or era", s:["antiquated","outmoded","archaic"], e:"Dreams of colonial conquest are *anachronistic* in today's modern world.", f:["anachronism (n)"], i:"🚗"},
+  {w:"amenable", d:"Receptive to change; open", s:["compliant","acquiescent","receptive"], e:"The students were *amenable* to less homework.", f:[], i:"🙆"},
+  {w:"ameliorate", d:"Improve a bad feeling or bad situation", s:["mitigate","ease","rectify"], e:"Strong service and timely support can *ameliorate* customer anger.", f:[], i:"🩹"},
+  {w:"ambivalent", d:"Having conflicting emotions; unsure", s:["equivocal","wavering","irresolute"], e:"It's normal to feel *ambivalent* when moving to a new place.", f:["ambivalence (n)"], i:"🤷"},
+  {w:"alacrity", d:"Eagerness to do something", s:["willingness","fervor","ardor"], e:"The children completed their chores with surprising *alacrity*.", f:[], i:"💨"},
+  {w:"aggrandize", d:"Enhance one's power or standing", s:["augment","magnify","boost"], e:"Roman leading men never passed on an opportunity to *aggrandize* themselves.", f:["self-aggrandizement (n)"], i:"✊"},
+  {w:"advocate", d:"Support; be in favor of", s:["champion","recommend","back"], e:"The board *advocated* a more conservative marketing strategy.", f:["advocate (person)"], i:"🪧"},
+  {w:"adulterate", d:"Damage the quality of; corrupt", s:["degrade","debase","spoil"], e:"Chemical runoff regularly *adulterates* our water supply.", f:[], i:"🏭"},
+  {w:"wary", d:"Exercising caution; careful", s:["circumspect","chary","heedful"], e:"We can't always be *wary*; sometimes we have to take risks.", f:["wariness (n)"], i:"🚸"},
+  {w:"taciturn", d:"Of few words; speaking little", s:["reserved","reticent","laconic"], e:"He's generally *taciturn*, so when he speaks you know it's important.", f:["taciturnity (n)"], i:"🤫"},
+  {w:"spendthrift", d:"Someone who spends money recklessly", s:["profligate","squanderer","wastrel"], e:"He was a *spendthrift*, constantly buying unnecessary items and racking up debt.", f:[], i:"🛍️"},
+  {w:"quixotic", d:"Excessively visionary; unfeasible", s:["idealistic","nonviable","romantic"], e:"His *quixotic* dream of creating a world without conflict seemed impossible.", f:[], i:"🚀"},
+  {w:"puerile", d:"Immature and childish", s:["juvenile","infantile","babyish"], e:"The mature audience was unimpressed by the comedian's *puerile* humor.", f:[], i:"👶"},
+  {w:"proclivity", d:"A fondness or liking for something", s:["tendency","propensity","inclination"], e:"Her *proclivity* for expensive pastries is wreaking havoc on her finances.", f:[], i:"🥐"},
+  {w:"placate", d:"Decrease someone's anger", s:["soothe","appease","mollify"], e:"He tried to *placate* the angry customer by offering a full refund.", f:[], i:"🕊️"},
+  {w:"obsequious", d:"Excessively submissive to authority", s:["sycophantic","servile","obedient"], e:"Dictators tend to surround themselves with *obsequious* apologists.", f:[], i:"🐕"},
+  {w:"negligent", d:"Lacking care or attention", s:["remiss","lax","sloppy"], e:"The captain's *negligent* behavior led to the death of thousands.", f:["negligence (n)"], i:"🚯"},
+  {w:"misnomer", d:"A misleading or inaccurate name", s:[], e:"The authoritarian regime likes to call itself a \"democracy,\" an obvious *misnomer*.", f:[], i:"❌"},
+  {w:"misanthropic", d:"Having a distaste for humans and society", s:["reclusive","antisocial","cynical"], e:"No one has seen that *misanthropic* hermit in years.", f:["misanthrope (person)"], i:"😒"},
+  {w:"loquacious", d:"Likely to talk a lot; wordy", s:["voluble","garrulous","prolix"], e:"*Loquacious* to a fault, Bill never took the hint to, on occasion, shut up.", f:["loquacity (n)"], i:"💬"},
+  {w:"insipid", d:"Without flavor; lacking energy", s:["bland","dull","anemic"], e:"The professor was tiring of the students' *insipid* remarks.", f:[], i:"😾"},
+  {w:"humdrum", d:"Boring; unlikely to excite", s:["dull","banal","mundane"], e:"More often than not, Netflix movies are *humdrum*, cookie-cutter affairs.", f:[], i:"🖥️"},
+  {w:"homogeneous", d:"Composed of similar parts; alike", s:["equivalent","uniform","unvarying"], e:"The population in the small town was quite *homogeneous*, with little diversity.", f:["homogeneity (n)"], i:"🍎"},
+  {w:"flout", d:"Break a rule without guilt", s:["defy","disdain","disregard"], e:"Students *flouted* the classroom's \"no chewing gum\" rule.", f:[], i:"🚷"},
+  {w:"feasible", d:"Likely to be achieved; practical", s:["realizable","viable","realistic"], e:"Hopefully carbon capture technology will be *feasible* in the future.", f:["feasibility (n)"], i:"🛠️"},
+  {w:"disseminate", d:"Distribute or circulate broadly", s:["disperse","spread","propagate"], e:"The invention of the printing press allowed information to *disseminate* rapidly.", f:[], i:"📡"},
+  {w:"didactic", d:"Meant for teaching; educational", s:["instructional","pedagogic","informative"], e:"The play was not only entertaining but also *didactic*, offering lessons on morality.", f:["didacticism (n)","auto-didact (person)"], i:"👩‍🏫"},
+  {w:"deify", d:"Look up to someone or something as a god", s:["revere","venerate","worship"], e:"In some ancient cultures, the sun was *deified* and worshiped.", f:["deification (n)"], i:"🙏"},
+  {w:"daunting", d:"Scary; seeming impossible", s:["intimidating","formidable","unnerving"], e:"Memorizing 960 GRE words is *daunting* but necessary.", f:[], i:"🦈"},
+  {w:"cursory", d:"Lacking effort; without care", s:["casual","token","perfunctory"], e:"He gave a *cursory* glance at the document before signing it.", f:[], i:"📄"},
+  {w:"conspicuous", d:"Easily noticed; obvious", s:["apparent","evident","patent"], e:"On Insta, it's important that your vacation be as *conspicuous* as possible.", f:[], i:"📍"},
+  {w:"congenial", d:"Friendly and likable; agreeable", s:["amiable","pleasant","convivial"], e:"*Congenial* as she was, Nancy was always invited to parties.", f:["congeniality (n)"], i:"🫂"},
+  {w:"cerebral", d:"Related to the brain; intellectual", s:["analytical","scholarly","erudite"], e:"The detective used his *cerebral* skills to solve the complex murder mystery.", f:[], i:"🧠"},
+  {w:"capricious", d:"Having varying moods; fickle", s:["mercurial","erratic","fickle"], e:"The *capricious* nature of the weather has made planning outdoor events difficult.", f:["caprice (n)"], i:"🎢"},
+  {w:"belie", d:"Give a false impression; disprove", s:["disguise","controvert","debunk"], e:"Her sparkling eyes *belie* the sadness she must feel.", f:[], i:"🙂"},
+  {w:"austere", d:"Avoiding luxury; strict; plain", s:["ascetic","sober","spartan"], e:"The monastery was *austere*, with no decoration or luxurious furnishings.", f:["austerity (n)"], i:"🧘"},
+  {w:"amorphous", d:"Lacking structure; unclear", s:["nebulous","vague","indefinite"], e:"His plans for the future were still *amorphous*, changing every few weeks.", f:[], i:"🫧"},
+  {w:"abound", d:"Be present in large quantities", s:["proliferate","flourish","thrive"], e:"Wildflowers *abound* in the lush green meadows of the valley.", f:[], i:"🌼"},
+  /*CARDS_END*/
+];
+
+(function(){
+  const KEY = "gre-flash-known-v1";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmt = (s) => esc(s).replace(/\*(.+?)\*/g, "<u>$1</u>");
+
+  let known = new Set();
+  try { known = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...known])); } catch (e) {} };
+
+  const rank = new Map();
+  CARDS.forEach((c) => rank.set(c.w, Math.random()));
+
+  const st = { view: "study", filter: "all", shuffle: false, reverse: false, idx: 0, flipped: false };
+
+  function deck() {
+    let d = CARDS.filter((c) => st.filter === "all" || (st.filter === "known") === known.has(c.w));
+    if (st.shuffle) d = d.slice().sort((a, b) => rank.get(a.w) - rank.get(b.w));
+    return d;
+  }
+
+  function body(c) {
+    const syn = c.s.length
+      ? '<ul class="syns" aria-label="Synonyms">' + c.s.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>"
+      : '<ul class="syns"><li class="none">No synonyms really</li></ul>';
+    const forms = c.f.length ? '<ul class="forms" aria-label="Related forms">' + c.f.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "";
+    return syn + '<p class="ex">' + fmt(c.e) + "</p>" + forms;
+  }
+
+  function renderStudy() {
+    const d = deck();
+    const stage = $("stage");
+    if (!d.length) {
+      stage.innerHTML = '<div class="empty">' + (st.filter === "known" ? "No words marked as known yet." : st.filter === "learning" ? "Nothing left to learn. Every word is marked as known." : "No cards yet.") + "</div>";
+      return;
+    }
+    if (st.idx >= d.length) st.idx = d.length - 1;
+    if (st.idx < 0) st.idx = 0;
+    const c = d[st.idx];
+    const isK = known.has(c.w);
+    const frontHtml = st.reverse
+      ? '<p class="label">Definition</p><p class="def q">' + esc(c.d) + '</p><p class="hint">Tap the card to reveal the word</p>'
+      : '<div class="icon" aria-hidden="true">' + c.i + '</div><h2 class="word">' + esc(c.w) + '</h2><p class="hint">Tap the card to see the meaning</p>';
+    const backHtml = st.reverse
+      ? '<div class="icon" aria-hidden="true">' + c.i + '</div><h2 class="word">' + esc(c.w) + "</h2>" + body(c)
+      : '<h2 class="word small">' + esc(c.w) + '</h2><p class="def">' + esc(c.d) + "</p>" + body(c);
+    stage.innerHTML =
+      '<div class="scene"><button class="card' + (st.flipped ? " flipped" : "") + '" id="card" aria-label="Flash card ' + (st.idx + 1) + " of " + d.length + '. Press to flip.">' +
+      '<div class="face front">' + frontHtml + "</div>" +
+      '<div class="face back" aria-hidden="' + (st.flipped ? "false" : "true") + '">' + backHtml + "</div></button></div>" +
+      '<div class="actions">' +
+      '<button class="btn prev" id="prev">← Prev</button>' +
+      '<button class="btn learn" id="learn">Still learning</button>' +
+      '<button class="btn know" id="know" aria-pressed="' + isK + '">Got it</button>' +
+      '<button class="btn next" id="next">Next →</button></div>' +
+      '<p class="keys"><span class="nums">' + (st.idx + 1) + " / " + d.length + '</span> &nbsp;·&nbsp; <kbd>Space</kbd> flip &nbsp;<kbd>←</kbd><kbd>→</kbd> move &nbsp;<kbd>K</kbd> got it &nbsp;<kbd>L</kbd> still learning</p>';
+    $("card").addEventListener("click", flip);
+    $("prev").addEventListener("click", () => move(-1));
+    $("next").addEventListener("click", () => move(1));
+    $("know").addEventListener("click", () => mark(true));
+    $("learn").addEventListener("click", () => mark(false));
+  }
+
+  function flip() {
+    st.flipped = !st.flipped;
+    const card = $("card");
+    if (!card) return;
+    card.classList.toggle("flipped", st.flipped);
+    const back = card.querySelector(".back");
+    if (back) back.setAttribute("aria-hidden", st.flipped ? "false" : "true");
+  }
+
+  function move(dir) {
+    const n = deck().length;
+    if (!n) return;
+    st.idx = (st.idx + dir + n) % n;
+    st.flipped = false;
+    renderStudy();
+  }
+
+  function mark(isKnown) {
+    const d = deck();
+    if (!d.length) return;
+    const c = d[Math.min(st.idx, d.length - 1)];
+    if (isKnown) known.add(c.w); else known.delete(c.w);
+    save();
+    updateProgress();
+    st.flipped = false;
+    if (st.filter === "all") {
+      st.idx = (st.idx + 1) % d.length;
+    }
+    renderStudy();
+    if (st.view === "browse") renderBrowse();
+  }
+
+  function updateProgress() {
+    const total = CARDS.length;
+    const k = CARDS.filter((c) => known.has(c.w)).length;
+    $("barfill").style.width = (total ? (k / total) * 100 : 0) + "%";
+    $("known-count").textContent = k + " of " + total + " known";
+    $("sub").textContent = total + " words · tap a card to flip it";
+  }
+
+  function renderBrowse() {
+    const q = $("q").value.trim().toLowerCase();
+    const rows = CARDS.slice().sort((a, b) => a.w.localeCompare(b.w)).filter((c) => {
+      if (!q) return true;
+      return (c.w + " " + c.d + " " + c.s.join(" ") + " " + c.f.join(" ")).toLowerCase().includes(q);
+    });
+    $("bcount").textContent = rows.length + (rows.length === 1 ? " word" : " words") + (q ? " found" : ", A to Z");
+    $("list").innerHTML = rows.map((c) =>
+      '<details class="row"><summary><span class="ic" aria-hidden="true">' + c.i + '</span><span><span class="rw">' + esc(c.w) + '</span><span class="rd">' + esc(c.d) + '</span></span>' +
+      '<span class="dot ' + (known.has(c.w) ? "k" : "") + '" title="' + (known.has(c.w) ? "Known" : "Still learning") + '"></span></summary>' +
+      '<div class="more">' + body(c) + "</div></details>").join("");
+  }
+
+  function setView(v) {
+    st.view = v;
+    $("tab-study").setAttribute("aria-selected", v === "study");
+    $("tab-browse").setAttribute("aria-selected", v === "browse");
+    $("study").hidden = v !== "study";
+    $("browse").hidden = v !== "browse";
+    if (v === "browse") renderBrowse(); else renderStudy();
+  }
+
+  $("tab-study").addEventListener("click", () => setView("study"));
+  $("tab-browse").addEventListener("click", () => setView("browse"));
+  $("q").addEventListener("input", renderBrowse);
+
+  document.querySelectorAll("[data-filter]").forEach((b) => b.addEventListener("click", () => {
+    st.filter = b.dataset.filter; st.idx = 0; st.flipped = false;
+    document.querySelectorAll("[data-filter]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    renderStudy();
+  }));
+  $("shuffle").addEventListener("click", (e) => {
+    st.shuffle = !st.shuffle; st.idx = 0; st.flipped = false;
+    if (st.shuffle) CARDS.forEach((c) => rank.set(c.w, Math.random()));
+    e.currentTarget.setAttribute("aria-pressed", st.shuffle);
+    renderStudy();
+  });
+  $("reverse").addEventListener("click", (e) => {
+    st.reverse = !st.reverse; st.flipped = false;
+    e.currentTarget.setAttribute("aria-pressed", st.reverse);
+    renderStudy();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (st.view !== "study" || e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "ArrowRight") { move(1); }
+    else if (e.key === "ArrowLeft") { move(-1); }
+    else if (e.key === " " && e.target.tagName !== "BUTTON") { e.preventDefault(); flip(); }
+    else if (e.key === "k" || e.key === "K") { mark(true); }
+    else if (e.key === "l" || e.key === "L") { mark(false); }
+  });
+
+  updateProgress();
+  renderStudy();
+})();
+</script>
+</body>
+</html>
