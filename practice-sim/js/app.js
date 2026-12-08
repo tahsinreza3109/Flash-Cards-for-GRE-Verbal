@@ -21,13 +21,131 @@
   function load() {
     try {
       const d = JSON.parse(localStorage.getItem(STORE));
-      if (d && d.v && d.q) return d;
+      if (d && d.v && d.q) { d.vdel = d.vdel || {}; return d; }
     } catch (e) { /* start fresh */ }
-    return { v: {}, q: {}, last: {} };
+    return { v: {}, q: {}, last: {}, vdel: {} };
   }
   function save() {
+    // While a Quant set runs, stamp its attempt so sync knows which device's copy is newer.
+    const m = location.hash.match(/^#quant\/(\d+)/);
+    if (m && DB.q[m[1]]) DB.q[m[1]].curAt = Date.now();
     try { localStorage.setItem(STORE, JSON.stringify(DB)); }
     catch (e) { alert("Progress could not be saved: browser storage is full or blocked."); }
+    SYNC.dirty = true;
+  }
+
+  /* ---------- sync between devices (a secret GitHub Gist) ---------- */
+  const SYNC_KEY = "grePracticeSim.sync", GIST_FILE = "gre-practice-sim-progress.json";
+  const SYNC = Object.assign({ token: "", gist: "" }, (() => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch (e) { return {}; } })(),
+    { dirty: false, busy: false, again: false, status: "", lastOk: 0, lastPull: 0, timer: null });
+  const syncOn = () => !!(SYNC.token && SYNC.gist);
+  function syncStore() { localStorage.setItem(SYNC_KEY, JSON.stringify({ token: SYNC.token, gist: SYNC.gist })); }
+  async function gh(path, opts = {}) {
+    const r = await fetch("https://api.github.com" + path, Object.assign({ cache: "no-store" }, opts, {
+      headers: Object.assign({ Authorization: "Bearer " + SYNC.token, Accept: "application/vnd.github+json" }, opts.body ? { "Content-Type": "application/json" } : {}) }));
+    if (!r.ok) { const e = new Error("GitHub " + r.status); e.status = r.status; throw e; }
+    return r.json();
+  }
+  const gistData = g => { try { const f = g.files[GIST_FILE]; return f && f.content ? JSON.parse(f.content) : null; } catch (e) { return null; } };
+
+  // Merge remote progress into local, in place. Newest timestamp wins per question;
+  // deletions (Try again, Reset, Discard) are kept as timestamps so they are not undone.
+  // The Quant attempt now running on this device is never replaced.
+  function mergeInto(l, r, activeSet) {
+    if (!r || !r.v || !r.q) return false;
+    let changed = false;
+    l.vdel = l.vdel || {};
+    const rdel = r.vdel || {};
+    const ids = new Set([...Object.keys(l.v), ...Object.keys(l.vdel), ...Object.keys(r.v), ...Object.keys(rdel)]);
+    ids.forEach(id => {
+      const lt = Math.max(l.v[id] ? l.v[id].at || 0 : 0, l.vdel[id] || 0);
+      const rt = Math.max(r.v[id] ? r.v[id].at || 0 : 0, rdel[id] || 0);
+      if (rt <= lt) return;
+      changed = true;
+      if (r.v[id] && (r.v[id].at || 0) >= (rdel[id] || 0)) { l.v[id] = r.v[id]; delete l.vdel[id]; }
+      else { delete l.v[id]; l.vdel[id] = rdel[id]; }
+    });
+    Object.keys(r.q).forEach(n => {
+      const rr = r.q[n], lr = l.q[n] || (l.q[n] = { history: [] });
+      lr.history = lr.history || [];
+      const seen = new Set(lr.history.map(h => h.at));
+      (rr.history || []).forEach(h => { if (!seen.has(h.at)) { lr.history.push(h); seen.add(h.at); changed = true; } });
+      lr.history.sort((a, b) => a.at - b.at);
+      if (String(n) !== String(activeSet) && (rr.curAt || 0) > (lr.curAt || 0)) {
+        if (rr.cur) lr.cur = rr.cur; else delete lr.cur;
+        lr.curAt = rr.curAt; changed = true;
+      }
+      if (lr.cur && String(n) !== String(activeSet) && lr.history.some(h => h.started && h.started === lr.cur.started)) { delete lr.cur; changed = true; }
+    });
+    return changed;
+  }
+  const activeSet = () => { const m = location.hash.match(/^#quant\/(\d+)/); return m ? m[1] : null; };
+  function afterMerge(changed) {
+    try { localStorage.setItem(STORE, JSON.stringify(DB)); } catch (e) { /* ignore */ }
+    if (!changed || document.querySelector(".modal")) return;
+    const page = location.hash.slice(1).split("/")[0];
+    if (page === "" || page === "home" || page === "list") route();
+    else if (page === "v" && V && vItem() && solved(V.type, vItem()) !== V.done) viewVerbal(V.type, V.index);
+  }
+  async function syncNow() {          // read the Gist, merge, write back
+    if (!syncOn()) return;
+    if (SYNC.busy) { SYNC.again = true; return; }
+    SYNC.busy = true; SYNC.dirty = false;
+    try {
+      const changed = mergeInto(DB, gistData(await gh("/gists/" + SYNC.gist)), activeSet());
+      afterMerge(changed);
+      await gh("/gists/" + SYNC.gist, { method: "PATCH", body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(DB) } } }) });
+      SYNC.lastOk = SYNC.lastPull = Date.now(); SYNC.status = "";
+    } catch (e) {
+      SYNC.dirty = true;
+      SYNC.status = e.status === 401 || e.status === 403 ? "GitHub refused the token. Set up sync again." : e.status === 404 ? "The sync Gist was not found. Set up sync again." : "Offline. Will try again.";
+    } finally {
+      SYNC.busy = false; drawSyncBadge();
+      if (SYNC.again) { SYNC.again = false; syncSoon(); }
+    }
+  }
+  function syncSoon(ms = 2000) { if (!syncOn()) return; clearTimeout(SYNC.timer); SYNC.timer = setTimeout(syncNow, ms); }
+  setInterval(() => { if (syncOn() && SYNC.dirty) syncNow(); }, 30000);
+  document.addEventListener("visibilitychange", () => {
+    if (!syncOn()) return;
+    if (document.hidden) { if (SYNC.dirty) syncNow(); }
+    else if (Date.now() - SYNC.lastPull > 10000) syncNow();
+  });
+  async function connectSync(token) {
+    SYNC.token = token.trim();
+    const list = await gh("/gists?per_page=100");
+    const mine = list.filter(g => g.files && g.files[GIST_FILE]).sort((a, b) => a.created_at < b.created_at ? -1 : 1);
+    if (mine.length) {
+      for (const g of mine) mergeInto(DB, gistData(await gh("/gists/" + g.id)), activeSet());
+      SYNC.gist = mine[0].id;
+    } else {
+      const g = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "GRE Practice Sim progress (synced between devices)", public: false, files: { [GIST_FILE]: { content: JSON.stringify(DB) } } }) });
+      SYNC.gist = g.id;
+    }
+    syncStore();
+    await syncNow();
+    return mine.length > 0;
+  }
+  function ago(t) { if (!t) return "not yet"; const s = Math.round((Date.now() - t) / 1000); return s < 60 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : new Date(t).toLocaleString(); }
+  function syncLabel() { return !syncOn() ? "Set up sync" : SYNC.status ? "Sync: problem" : "Synced " + ago(SYNC.lastOk); }
+  function drawSyncBadge() { const b = document.querySelector('[data-act="sync"]'); if (b) b.textContent = syncLabel(); }
+  function syncModal(msg = "") {
+    if (syncOn()) {
+      openModal(`<h2 style="margin-top:0">Sync between devices</h2>
+        <p>Sync is on for this device. Progress is saved to a secret Gist on your GitHub account after each answer, and loaded whenever the page opens.</p>
+        <p class="muted">Last synced: ${ago(SYNC.lastOk)}${SYNC.status ? `<br><b>${esc(SYNC.status)}</b>` : ""}</p>${msg ? `<p><b>${esc(msg)}</b></p>` : ""}
+        <div class="nav wrapnav"><button class="btn primary" data-act="syncnow">Sync now</button><button class="btn light" data-act="close">Close</button><span class="grow"></span>
+        <button class="btn light" data-act="syncoff">Turn off on this device</button></div>`);
+      return;
+    }
+    openModal(`<h2 style="margin-top:0">Set up sync</h2>
+      <p>This lets your phone and PC share one progress. Do this once on each device, with the same token.</p>
+      <ol><li>Open <a href="https://github.com/settings/tokens/new?scopes=gist&description=GRE%20Practice%20Sim%20sync" target="_blank" rel="noopener">GitHub → new token (classic)</a>. Only <b>gist</b> is ticked. Set Expiration to <b>No expiration</b> (or a date after your test), then <b>Generate token</b> and copy it.</li>
+      <li>Paste it here and press Connect.</li></ol>
+      <p class="muted">The token stays in this browser only. It is not in backup files and is not sent anywhere except GitHub.</p>
+      <input id="syncToken" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_..." style="width:100%;padding:8px;font-size:15px;box-sizing:border-box">
+      ${msg ? `<p><b>${esc(msg)}</b></p>` : ""}
+      <div class="nav wrapnav"><button class="btn primary" data-act="syncconnect">Connect</button><button class="btn light" data-act="close">Cancel</button></div>`);
   }
 
   /* ---------- helpers ---------- */
@@ -125,7 +243,7 @@
           ${last ? `<button class="btn light" data-act="go" data-v="#result/${s.set}/${hist.length - 1}">Scores &amp; explanations</button>` : ""}
         </div></div>`;
     }).join("");
-    app.innerHTML = topBar(`<button class="btn" data-act="export">Back up progress</button><button class="btn" data-act="import">Restore</button>`) +
+    app.innerHTML = topBar(`<button class="btn" data-act="sync">${syncLabel()}</button><button class="btn" data-act="export">Back up progress</button><button class="btn" data-act="import">Restore</button>`) +
       `<div class="wrap">
         <h1>Verbal practice</h1><div class="muted">Untimed. One question at a time, with answer, reason and word meanings.</div>
         <div class="cards">${verbal}</div>
@@ -142,8 +260,9 @@
     if (!rec.cur) {
       rec.cur = { sec: 0, idx: 0, phase: "run", answers: [{}, {}], flags: [{}, {}], spent: [{}, {}],
         left: QUANT[n - 1].sections.map(s => s.minutes * 60), started: Date.now() };
+      rec.curAt = Date.now();
       window.GRECalc.reset();
-      save();
+      save(); syncSoon();
     }
     go(`#quant/${n}`);
   }
@@ -153,8 +272,8 @@
     const rec = DB.q[n];
     if (!rec || !rec.cur) return;
     if (!confirm(`Discard your current attempt of Quant Set ${n}? Its answers and time will be erased and the set will start fresh next time. Past scores are kept.`)) return;
-    delete rec.cur;
-    save();
+    delete rec.cur; rec.curAt = Date.now();
+    save(); syncSoon(500);
     if (location.hash === "#home" || location.hash === "") route(); else go("#home");
   }
   function pauseQuant() {
@@ -270,9 +389,10 @@
     const sets = QUANT[Q.set - 1].sections;
     const score = sets.map((s, i) => s.questions.filter(q => isRight(q, a.answers[i][q.n])).length);
     const rec = DB.q[Q.set];
-    rec.history.push({ answers: a.answers, spent: a.spent, score, left: a.left, at: Date.now(), timeUp: !!timeUp });
+    rec.history.push({ answers: a.answers, spent: a.spent, score, left: a.left, at: Date.now(), started: a.started, timeUp: !!timeUp });
     delete rec.cur;
-    save(); stopClock();
+    rec.curAt = Date.now();
+    save(); stopClock(); syncSoon(500);
     go(`#result/${Q.set}/${rec.history.length - 1}`);
   }
 
@@ -456,14 +576,15 @@
   }
 
   function submitVerbal() {
-    qsOf(V.type, vItem()).forEach(q => { delete DRAFT[q.id]; DB.v[q.id] = { sel: V.sel[q.id], ok: isRight(q, V.sel[q.id]), at: Date.now() }; });
+    qsOf(V.type, vItem()).forEach(q => { delete DRAFT[q.id]; delete DB.vdel[q.id]; DB.v[q.id] = { sel: V.sel[q.id], ok: isRight(q, V.sel[q.id]), at: Date.now() }; });
     V.done = true; V.qi = 0;
-    save(); drawVerbal();
+    save(); drawVerbal(); syncSoon();
   }
   function retryVerbal() {
-    qsOf(V.type, vItem()).forEach(q => { delete DB.v[q.id]; delete DRAFT[q.id]; });
+    const now = Date.now();
+    qsOf(V.type, vItem()).forEach(q => { delete DB.v[q.id]; delete DRAFT[q.id]; DB.vdel[q.id] = now; });
     V.sel = {}; V.done = false; V.qi = 0;
-    save(); drawVerbal();
+    save(); drawVerbal(); syncSoon();
   }
 
   function viewList(t, filter = "all", diff = "any") {
@@ -517,7 +638,7 @@
     f.text().then(text => {
       const d = JSON.parse(text);
       if (!d.v || !d.q) throw new Error("bad file");
-      if (confirm("Replace the current progress with this backup?")) { DB = d; save(); route(); }
+      if (confirm("Replace the current progress with this backup?")) { d.vdel = d.vdel || {}; DB = d; save(); route(); syncSoon(); }
     }).catch(() => alert("That file is not a progress backup."));
     e.target.value = "";
   });
@@ -533,7 +654,18 @@
       case "export": exportData(); break;
       case "import": document.getElementById("importFile").click(); break;
       case "close": closeModal(); break;
-      case "pause": pauseQuant(); break;
+      case "pause": pauseQuant(); syncSoon(0); break;
+      case "sync": syncModal(); break;
+      case "syncnow": syncNow().then(() => syncModal(SYNC.status ? "" : "Synced.")); break;
+      case "syncoff": SYNC.token = SYNC.gist = ""; SYNC.status = ""; localStorage.removeItem(SYNC_KEY); closeModal(); route(); break;
+      case "syncconnect": {
+        const t = (document.getElementById("syncToken").value || "").trim();
+        if (!t) break;
+        el.disabled = true; el.textContent = "Connecting…";
+        connectSync(t).then(found => { route(); syncModal(found ? "Connected. Progress from your other device is loaded." : "Connected. This device's progress is now saved to GitHub."); })
+          .catch(e => { SYNC.token = SYNC.gist = ""; syncModal(e.status === 401 ? "GitHub refused that token. Check that you copied all of it." : e.status === 403 || e.status === 404 ? "That token cannot use Gists. Make a classic token with the gist box ticked." : "Could not reach GitHub. Check the internet connection."); });
+        break;
+      }
       case "resume": Q.paused = false; lastTick = Date.now(); closeModal(); break;
       case "discard": discardAttempt(Number(v)); break;
       case "flag": { const a = Q.att, n = question().n; a.flags[a.sec][n] = !a.flags[a.sec][n]; save(); drawQuant(); break; }
@@ -580,7 +712,7 @@
       case "retry": retryVerbal(); break;
       case "orig": V.orig = !V.orig; drawVerbal(); break;
       case "reset":
-        if (confirm(`Erase all saved ${TYPES[v].short} answers? This cannot be undone.`)) { pool(v).forEach(q => delete DB.v[q.id]); save(); route(); }
+        if (confirm(`Erase all saved ${TYPES[v].short} answers? This cannot be undone.`)) { const now = Date.now(); pool(v).forEach(q => { delete DB.v[q.id]; DB.vdel[q.id] = now; }); save(); route(); syncSoon(); }
         break;
     }
   });
@@ -604,4 +736,6 @@
   }
   addEventListener("hashchange", () => { route(); scrollTo(0, 0); });
   route();
+  if (syncOn()) syncNow();
+  window.__greSync = { mergeInto, syncNow, SYNC, db: () => DB };   // for testing
 })();
