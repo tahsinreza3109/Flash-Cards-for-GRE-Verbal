@@ -89,6 +89,7 @@ button.cell:disabled, button.check:disabled { opacity: 1; }
 
 .answer { background: #fff; border: 1px solid #c9ccd1; border-left: 5px solid var(--ok); padding: 14px 18px; margin-top: 14px; line-height: 1.55; }
 .answer.bad { border-left-color: var(--bad); }
+.answer.prewords { border-left-color: var(--blue); }
 .answer h4 { margin: 14px 0 6px; font-size: 15px; }
 .answer h4:first-child { margin-top: 0; }
 .verdict { font-weight: bold; font-size: 17px; }

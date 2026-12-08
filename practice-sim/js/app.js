@@ -488,6 +488,15 @@
   }
   function drawVerbal() { (V.type === "rc" ? drawRC : drawTCSE)(); }
 
+  // "Word meanings" before answering: meanings only, in the original choice order, with nothing marked as the key.
+  const WORDS_KEY = "grePracticeSim.wordsFirst";
+  let wordsFirst = localStorage.getItem(WORDS_KEY) === "1";
+  const wordsBtn = () => `<button class="btn light ${wordsFirst ? "on" : ""}" data-act="words">${wordsFirst ? "Hide word meanings" : "Word meanings"}</button>`;
+  function preWords(groups) {   // groups: [[heading, words]]
+    const body = groups.filter(([, w]) => w.length).map(([h, w]) => `<h4>${h}</h4>${wordsTable(w)}`).join("");
+    return `<div class="answer prewords"><div class="verdict">Word meanings</div><div class="muted">The answer is not shown. Check your answer when you are ready.</div>${body || "<p class='muted'>No word list for this question.</p>"}</div>`;
+  }
+
   function drawTCSE() {
     const t = V.type, q = vItem(), sel = V.sel[q.id], done = V.done, s = stats(t);
     const stem = esc(q.stem).replace(/______/g, '<span class="blank">&nbsp;</span>');
@@ -519,10 +528,14 @@
       result = `<div class="answer ${ok ? "" : "bad"}"><div class="verdict ${ok ? "ok" : "bad"}">${ok ? "Correct" : "Incorrect"}</div>
         <div>Correct answer: <b>${correct.map(esc).join(t === "se" ? " &amp; " : " · ")}</b></div>
         ${reasonBlock(q)}${tables}${extra.length ? `<h4>Hard words in the sentence</h4>${wordsTable(extra)}` : ""}</div>`;
+    } else if (wordsFirst) {
+      const cols = t === "se" ? [q.choices] : q.blanks;
+      result = preWords([...cols.map((col, b) => [cols.length > 1 ? `Blank (${"i".repeat(b + 1)})` : "The choices", col]),
+        ["Hard words in the sentence", (NOTES[q.id] || {}).w || []]]);
     }
     const buttons = `<button class="btn light" data-act="orig">${V.orig ? "Hide" : "View"} original page</button>` + (done
       ? `<button class="btn light" data-act="retry">Try again</button><button class="btn primary" data-act="go" data-v="#v/${t}/${V.index + 1}" ${V.index < items(t).length - 1 ? "" : "disabled"}>Next question</button>`
-      : `<button class="btn primary" data-act="submit" ${answered(q, sel) ? "" : "disabled"}>Check answer</button>`);
+      : `${wordsBtn()}<button class="btn primary" data-act="submit" ${answered(q, sel) ? "" : "disabled"}>Check answer</button>`);
     app.innerHTML = vTop(t) +
       `<div class="strip"><span class="where"><b>${TYPES[t].name} · ${q.diff}</b> | Question ${V.index + 1} Of ${items(t).length}</span>
         <span class="right"><span class="tag ${q.diff}">${q.diff}</span><span class="muted">${s.done}/${s.total} solved</span></span></div>
@@ -556,12 +569,14 @@
       result = `<div class="answer ${ok ? "" : "bad"}"><div class="verdict ${ok ? "ok" : "bad"}">Question ${V.qi + 1}: ${ok ? "Correct" : "Incorrect"}</div>
         <div>Correct answer: <b>${esc(answerText(q))}</b>${q.type === "rcs" ? ` — “${esc(q.sentenceText[q.answer])}”` : ""}</div>
         ${reasonBlock(q)}${words.length ? `<h4>Hard words in this passage and its questions</h4>${wordsTable(words)}` : ""}</div>`;
+    } else if (wordsFirst) {
+      result = preWords([["Hard words in this passage and its questions", [...new Set(p.questions.flatMap(x => (NOTES[x.id] || {}).w || []))]]]);
     }
     const buttons = done
       ? `<button class="btn light" data-act="retry">Try passage again</button>
          ${V.qi < n - 1 ? `<button class="btn primary" data-act="qi" data-v="${V.qi + 1}">Next answer</button>`
           : `<button class="btn primary" data-act="go" data-v="#v/rc/${V.index + 1}" ${V.index < items("rc").length - 1 ? "" : "disabled"}>Next passage</button>`}`
-      : `${V.qi < n - 1 ? `<button class="btn primary" data-act="qi" data-v="${V.qi + 1}">Next question</button>` : ""}
+      : `${wordsBtn()}${V.qi < n - 1 ? `<button class="btn primary" data-act="qi" data-v="${V.qi + 1}">Next question</button>` : ""}
          <button class="btn primary" data-act="submit" ${all ? "" : "disabled"}>Check answers</button>`;
     app.innerHTML = vTop("rc") +
       `<div class="strip"><span class="where"><b>Passage ${p.src.split("Passage ")[1]} ${p.diff}</b> | Question ${V.qi + 1} Of ${n}</span>
@@ -711,6 +726,12 @@
       case "submit": submitVerbal(); break;
       case "retry": retryVerbal(); break;
       case "orig": V.orig = !V.orig; drawVerbal(); break;
+      case "words": {
+        wordsFirst = !wordsFirst; localStorage.setItem(WORDS_KEY, wordsFirst ? "1" : "0"); drawVerbal();
+        const box = wordsFirst && document.querySelector(".prewords");
+        if (box) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        break;
+      }
       case "reset":
         if (confirm(`Erase all saved ${TYPES[v].short} answers? This cannot be undone.`)) { const now = Date.now(); pool(v).forEach(q => { delete DB.v[q.id]; DB.vdel[q.id] = now; }); save(); route(); syncSoon(); }
         break;
