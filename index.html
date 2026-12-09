@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A personal GRE vocabulary list. Every word is shown as a card with its definition, three synonyms, an example sentence and related word forms, in the order the words were added. There is a search box to filter the list. Dark theme with glowing amber headwords, like a vocabulary-builder deck.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Caladea:wght@700&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: one centered column, every word fully visible as a stacked card, in the order added. */
 :root{
@@ -17,8 +17,8 @@
   --ink:#f2efe8;
   --muted:#9aa1ae;
   --amber:#ffb627;
-  --display:"Archivo","Arial Black",system-ui,sans-serif;
-  --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --display:Cambria,"Caladea",Georgia,"Times New Roman",serif;
+  --body:Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -33,7 +33,7 @@ body{
   min-height:100%;
 }
 .wrap{max-width:720px;margin:0 auto;padding:20px 16px 48px}
-h1{font-family:var(--display);font-weight:800;font-size:1.6rem;margin:0;text-wrap:balance}
+h1{font-family:var(--display);font-weight:700;font-size:1.6rem;margin:0;text-wrap:balance}
 .sub{color:var(--muted);font-size:.95rem;margin:2px 0 16px}
 input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .search{width:100%;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin-bottom:16px}
@@ -47,13 +47,14 @@ input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
 .num{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
 .word{
-  font-family:var(--display);font-weight:800;font-size:clamp(1.8rem,8vw,2.6rem);line-height:1.05;margin:0;
+  font-family:var(--display);font-weight:700;font-size:clamp(1.8rem,8vw,2.6rem);line-height:1.05;margin:0;
   color:#fff3d6;text-shadow:0 0 22px rgba(255,182,39,.55),0 0 2px rgba(255,182,39,.8);
   overflow-wrap:anywhere;
 }
-.def{font-family:var(--display);font-weight:700;font-size:clamp(1.05rem,4.4vw,1.3rem);line-height:1.25;text-transform:uppercase;margin:0;text-wrap:balance}
+.def{font-family:var(--body);font-weight:500;font-size:clamp(1.1rem,4.4vw,1.3rem);line-height:1.3;margin:0;text-wrap:balance}
 .syns{display:flex;flex-wrap:wrap;gap:8px 10px;margin:0;padding:0;list-style:none}
-.syns li{font:600 .8rem var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--amber);border:1px solid rgba(255,182,39,.45);border-radius:6px;padding:4px 9px}
+.syns li{font:500 .95rem var(--body);letter-spacing:.02em;color:var(--amber);border:1px solid rgba(255,182,39,.45);border-radius:6px;padding:4px 9px}
+.syns li::first-letter{text-transform:uppercase}
 .syns li.none{border-style:dashed;color:var(--muted)}
 .ex{margin:0;color:#dcd8cf}
 .ex u{text-decoration-color:var(--amber);text-underline-offset:3px;text-decoration-thickness:2px}
