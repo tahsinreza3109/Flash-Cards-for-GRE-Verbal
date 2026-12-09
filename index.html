@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A personal GRE vocabulary list. Every word is shown as a card with its definition, three synonyms, an example sentence and related word forms, in the order the words were added. There is a search box to filter the list. Dark theme with glowing amber headwords, like a vocabulary-builder deck.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Caladea:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caladea:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: one centered column, every word fully visible as a stacked card, in the order added. */
 :root{
@@ -18,7 +18,7 @@
   --muted:#9aa1ae;
   --amber:#ffb627;
   --display:Cambria,"Caladea",Georgia,"Times New Roman",serif;
-  --body:Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --body:Cambria,"Caladea",Georgia,"Times New Roman",serif;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -51,9 +51,9 @@ input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
   color:#fff3d6;text-shadow:0 0 22px rgba(255,182,39,.55),0 0 2px rgba(255,182,39,.8);
   overflow-wrap:anywhere;
 }
-.def{font-family:var(--body);font-weight:500;font-size:clamp(1.1rem,4.4vw,1.3rem);line-height:1.3;margin:0;text-wrap:balance}
+.def{font-family:var(--body);font-weight:700;font-size:clamp(1.1rem,4.4vw,1.3rem);line-height:1.3;margin:0;text-wrap:balance}
 .syns{display:flex;flex-wrap:wrap;gap:8px 10px;margin:0;padding:0;list-style:none}
-.syns li{font:500 .95rem var(--body);letter-spacing:.02em;color:var(--amber);border:1px solid rgba(255,182,39,.45);border-radius:6px;padding:4px 9px}
+.syns li{font:400 1rem var(--body);letter-spacing:.02em;color:var(--amber);border:1px solid rgba(255,182,39,.45);border-radius:6px;padding:4px 9px}
 .syns li::first-letter{text-transform:uppercase}
 .syns li.none{border-style:dashed;color:var(--muted)}
 .ex{margin:0;color:#dcd8cf}
