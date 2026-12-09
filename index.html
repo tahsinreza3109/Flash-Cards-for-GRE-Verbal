@@ -44,9 +44,8 @@ input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
   border:1px solid var(--line);
   background:linear-gradient(180deg,rgba(255,255,255,.025),transparent 40%),var(--panel);
 }
-.top{display:flex;align-items:center;gap:14px}
-.icon{font-size:2.4rem;line-height:1}
-.num{margin-left:auto;align-self:flex-start;color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.num{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
 .word{
   font-family:var(--display);font-weight:800;font-size:clamp(1.8rem,8vw,2.6rem);line-height:1.05;margin:0;
   color:#fff3d6;text-shadow:0 0 22px rgba(255,182,39,.55),0 0 2px rgba(255,182,39,.8);
@@ -73,26 +72,26 @@ input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 </div>
 
 <script>
-/* Each card: w word, d definition, s synonyms, e example (*word form* gets underlined), f related forms, i icon.
+/* Each card: w word, d definition, s synonyms, e example (*word form* gets underlined), f related forms.
    Shown in the order listed. Add new words at the end, just above the CARDS_END marker. */
 const CARDS = [
-  {w:"specious", d:"Seeming true but actually false; misleadingly plausible", s:["fallacious","spurious","deceptive"], e:"His *specious* argument sounded convincing, but it fell apart under scrutiny.", f:["speciousness (n)"], i:"🎣"},
-  {w:"pervasive", d:"Spreading widely throughout an area or group", s:["pervading","ubiquitous","rife"], e:"A *pervasive* sense of dread filled the city as the storm approached.", f:["pervade (v)"], i:"🌫️"},
-  {w:"ambivalent", d:"Having conflicting emotions; unsure", s:["equivocal","wavering","irresolute"], e:"It's normal to feel *ambivalent* when moving to a new place.", f:["ambivalence (n)"], i:"🤷"},
-  {w:"ubiquity", d:"The state of being present everywhere at once", s:["omnipresence","pervasiveness","universality"], e:"The *ubiquity* of smartphones has changed the way we communicate.", f:["ubiquitous (a)"], i:"🌍"},
-  {w:"ameliorate", d:"Improve a bad feeling or bad situation", s:["alleviate","mitigate","remedy"], e:"The new bus routes *ameliorated* the city's traffic problems.", f:["amelioration (n)"], i:"🩹"},
-  {w:"decry", d:"Publicly criticize or condemn", s:["denounce","censure","deplore"], e:"Critics *decried* the new law as an attack on free speech.", f:[], i:"👎"},
-  {w:"boast of", d:"Brag about; possess as a source of pride", s:["flaunt","vaunt","crow about"], e:"She *boasted of* her perfect test scores to anyone who would listen.", f:["boastful (a)","boast (n)"], i:"🏆"},
-  {w:"indifferent", d:"Having no interest or concern; unmoved", s:["apathetic","unconcerned","detached"], e:"The voters seemed *indifferent* to the candidate's promises.", f:["indifference (n)"], i:"😐"},
-  {w:"contemptuous", d:"Showing scorn or a lack of respect", s:["scornful","disdainful","derisive"], e:"He gave a *contemptuous* laugh when she shared her idea.", f:["contempt (n)"], i:"😏"},
-  {w:"objectivity", d:"Freedom from bias", s:["impartiality","neutrality","detachment"], e:"Judges are expected to maintain *objectivity* when weighing the evidence.", f:["objective (a)"], i:"🔬"},
-  {w:"emulate", d:"Imitate in order to match or surpass", s:["mimic","follow","replicate"], e:"Young athletes often *emulate* the champions they admire.", f:["emulation (n)"], i:"🪞"},
-  {w:"grandstanding", d:"Behaving in a showy way to impress others", s:["showboating","posturing","playing to the gallery"], e:"The senator's *grandstanding* during the hearing did little to advance the actual debate.", f:["grandstand (v)"], i:"🎪"},
-  {w:"marred", d:"Damaged or spoiled, reducing quality", s:["blemished","tarnished","flawed"], e:"The festival was *marred* by heavy rain and long delays.", f:["mar (v)"], i:"🩹"},
-  {w:"discursion", d:"A digression; a wandering away from the main topic", s:["digression","tangent","detour"], e:"The lecture was enlivened by entertaining *discursions* into the history of mathematics.", f:["discursive (a)"], i:"🧭"},
-  {w:"flippancy", d:"Lack of seriousness, especially when a matter calls for respect", s:["levity","glibness","frivolity"], e:"Her *flippancy* about the funeral shocked the family.", f:["flippant (a)"], i:"🎈"},
-  {w:"stigma", d:"A mark of shame or disgrace attached to a person or group", s:["stain","taint","disgrace"], e:"There is still a *stigma* attached to seeking help for mental health problems.", f:["stigmatize (v)"], i:"🏷️"},
-  {w:"inveterate", d:"Long-established and unlikely to change; habitual", s:["chronic","ingrained","habitual"], e:"He was an *inveterate* gambler who could not walk past a casino.", f:[], i:"🔁"},
+  {w:"specious", d:"Seeming true but actually false; misleadingly plausible", s:["fallacious","spurious","deceptive"], e:"His *specious* argument sounded convincing, but it fell apart under scrutiny.", f:["speciousness (n)"]},
+  {w:"pervasive", d:"Spreading widely throughout an area or group", s:["pervading","ubiquitous","rife"], e:"A *pervasive* sense of dread filled the city as the storm approached.", f:["pervade (v)"]},
+  {w:"ambivalent", d:"Having conflicting emotions; unsure", s:["equivocal","wavering","irresolute"], e:"It's normal to feel *ambivalent* when moving to a new place.", f:["ambivalence (n)"]},
+  {w:"ubiquity", d:"The state of being present everywhere at once", s:["omnipresence","pervasiveness","universality"], e:"The *ubiquity* of smartphones has changed the way we communicate.", f:["ubiquitous (a)"]},
+  {w:"ameliorate", d:"Improve a bad feeling or bad situation", s:["alleviate","mitigate","remedy"], e:"The new bus routes *ameliorated* the city's traffic problems.", f:["amelioration (n)"]},
+  {w:"decry", d:"Publicly criticize or condemn", s:["denounce","censure","deplore"], e:"Critics *decried* the new law as an attack on free speech.", f:[]},
+  {w:"boast of", d:"Brag about; possess as a source of pride", s:["flaunt","vaunt","crow about"], e:"She *boasted of* her perfect test scores to anyone who would listen.", f:["boastful (a)","boast (n)"]},
+  {w:"indifferent", d:"Having no interest or concern; unmoved", s:["apathetic","unconcerned","detached"], e:"The voters seemed *indifferent* to the candidate's promises.", f:["indifference (n)"]},
+  {w:"contemptuous", d:"Showing scorn or a lack of respect", s:["scornful","disdainful","derisive"], e:"He gave a *contemptuous* laugh when she shared her idea.", f:["contempt (n)"]},
+  {w:"objectivity", d:"Freedom from bias", s:["impartiality","neutrality","detachment"], e:"Judges are expected to maintain *objectivity* when weighing the evidence.", f:["objective (a)"]},
+  {w:"emulate", d:"Imitate in order to match or surpass", s:["mimic","follow","replicate"], e:"Young athletes often *emulate* the champions they admire.", f:["emulation (n)"]},
+  {w:"grandstanding", d:"Behaving in a showy way to impress others", s:["showboating","posturing","playing to the gallery"], e:"The senator's *grandstanding* during the hearing did little to advance the actual debate.", f:["grandstand (v)"]},
+  {w:"marred", d:"Damaged or spoiled, reducing quality", s:["blemished","tarnished","flawed"], e:"The festival was *marred* by heavy rain and long delays.", f:["mar (v)"]},
+  {w:"discursion", d:"A digression; a wandering away from the main topic", s:["digression","tangent","detour"], e:"The lecture was enlivened by entertaining *discursions* into the history of mathematics.", f:["discursive (a)"]},
+  {w:"flippancy", d:"Lack of seriousness, especially when a matter calls for respect", s:["levity","glibness","frivolity"], e:"Her *flippancy* about the funeral shocked the family.", f:["flippant (a)"]},
+  {w:"stigma", d:"A mark of shame or disgrace attached to a person or group", s:["stain","taint","disgrace"], e:"There is still a *stigma* attached to seeking help for mental health problems.", f:["stigmatize (v)"]},
+  {w:"inveterate", d:"Long-established and unlikely to change; habitual", s:["chronic","ingrained","habitual"], e:"He was an *inveterate* gambler who could not walk past a casino.", f:[]},
   /*CARDS_END*/
 ];
 
@@ -112,8 +111,8 @@ const CARDS = [
         ? '<ul class="syns" aria-label="Synonyms">' + c.s.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>"
         : '<ul class="syns"><li class="none">No synonyms really</li></ul>';
       const forms = c.f.length ? '<ul class="forms" aria-label="Related forms">' + c.f.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "";
-      return '<article class="entry"><div class="top"><span class="icon" aria-hidden="true">' + c.i + '</span><span class="num">' + n + "</span></div>" +
-        '<h2 class="word">' + esc(c.w) + '</h2><p class="def">' + esc(c.d) + "</p>" + syn +
+      return '<article class="entry"><div class="top"><h2 class="word">' + esc(c.w) + '</h2><span class="num">' + n + "</span></div>" +
+        '<p class="def">' + esc(c.d) + "</p>" + syn +
         '<p class="ex">' + fmt(c.e) + "</p>" + forms + "</article>";
     }).join("");
   }
